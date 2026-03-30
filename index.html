@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Framing Calculator Pro</title>
+
+<style>
+body{
+  font-family: Arial;
+  background:#0f172a;
+  color:white;
+  padding:20px;
+}
+.container{
+  max-width:500px;
+  margin:auto;
+}
+h2,h3{
+  text-align:center;
+}
+input,select,button{
+  width:100%;
+  padding:12px;
+  margin:6px 0;
+  border-radius:8px;
+  border:none;
+  font-size:16px;
+}
+input,select{
+  background:#1e293b;
+  color:white;
+}
+button{
+  background:white;
+  color:black;
+  font-weight:bold;
+}
+.result{
+  margin-top:20px;
+  padding:15px;
+  background:#1e293b;
+  border-radius:10px;
+  line-height:1.6;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h2>🔨 Framing Calculator Pro</h2>
+
+<!-- 英制计算 -->
+<input id="ft1" placeholder="Feet (ex: 5)">
+<input id="in1" placeholder="Inches (ex: 11 3/4)">
+
+<select id="op">
+  <option value="add">+</option>
+  <option value="subtract">-</option>
+  <option value="multiply">×</option>
+  <option value="divide">÷</option>
+</select>
+
+<input id="ft2" placeholder="Feet">
+<input id="in2" placeholder="Inches">
+
+<button onclick="calculate()">Calculate</button>
+
+<!-- Pitch 转换 -->
+<h3>Roof Pitch → Angle</h3>
+<input id="pitch" placeholder="Pitch (ex: 6 for 6/12)">
+<button onclick="pitchToAngle()">Convert Pitch</button>
+
+<div class="result" id="output">结果显示在这里</div>
+
+</div>
+
+<script>
+
+// ========= 分数解析 =========
+function parseFraction(frac){
+    let parts = frac.split("/");
+    return parseFloat(parts[0]) / parseFloat(parts[1]);
+}
+
+// ========= inches解析（支持 61 3/4） =========
+function parseInches(val){
+    if(!val) return 0;
+
+    val = val.trim();
+
+    if(val.includes(" ")){
+        let parts = val.split(" ");
+        return parseFloat(parts[0]) + parseFraction(parts[1]);
+    }
+
+    if(val.includes("/")){
+        return parseFraction(val);
+    }
+
+    return parseFloat(val);
+}
+
+// ========= 转总英寸 =========
+function toInches(ft, inch){
+    return (parseFloat(ft)||0)*12 + parseInches(inch);
+}
+
+// ========= 转 ft + in =========
+function toFeetInch(total){
+    let ft = Math.floor(total / 12);
+    let inch = total % 12;
+    return ft + " ft " + inch.toFixed(3) + " in";
+}
+
+// ========= 主计算 =========
+function calculate(){
+    let ft1 = document.getElementById("ft1").value;
+    let in1 = document.getElementById("in1").value;
+    let ft2 = document.getElementById("ft2").value;
+    let in2 = document.getElementById("in2").value;
+    let op = document.getElementById("op").value;
+
+    let a = toInches(ft1, in1);
+    let b = toInches(ft2, in2);
+
+    let r = 0;
+
+    if(op==="add") r = a + b;
+    if(op==="subtract") r = a - b;
+    if(op==="multiply") r = a * b;
+    if(op==="divide") r = a / b;
+
+    document.getElementById("output").innerHTML =
+        "<b>Length Result:</b><br>" +
+        toFeetInch(r) + "<br><br>" +
+        "<b>Decimal Feet:</b> " + (r/12).toFixed(4) + " ft<br>" +
+        "<b>Total Inches:</b> " + r.toFixed(3) + " in";
+}
+
+// ========= Pitch → Angle =========
+function pitchToAngle(){
+    let p = parseFloat(document.getElementById("pitch").value);
+
+    if(!p){
+        document.getElementById("output").innerHTML = "请输入 pitch，例如 6（代表6/12）";
+        return;
+    }
+
+    let angle = Math.atan(p / 12) * 180 / Math.PI;
+    let plumb = angle;
+    let seat = 90 - angle;
+
+    document.getElementById("output").innerHTML =
+        "<b>Roof Result:</b><br>" +
+        "Pitch: " + p + "/12<br>" +
+        "Angle: " + angle.toFixed(2) + "°<br>" +
+        "Plumb Cut: " + plumb.toFixed(2) + "°<br>" +
+        "Seat Cut: " + seat.toFixed(2) + "°";
+}
+
+</script>
+
+</body>
+</html>
