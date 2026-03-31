@@ -2,47 +2,67 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Framing Calculator Pro</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<title>Framing Calculator PRO</title>
 
 <style>
 body{
+  margin:0;
   font-family: Arial;
   background:#0f172a;
   color:white;
-  padding:20px;
 }
 .container{
-  max-width:500px;
+  max-width:480px;
   margin:auto;
+  padding:10px;
 }
-h2,h3{
-  text-align:center;
+.mode{
+  display:flex;
+  gap:10px;
+  margin-bottom:10px;
 }
-input,select,button{
-  width:100%;
-  padding:12px;
-  margin:6px 0;
-  border-radius:8px;
+.mode button{
+  flex:1;
+  padding:10px;
+  font-size:18px;
+}
+.active{
+  background:#38bdf8 !important;
+  color:black;
+}
+.display{
+  background:#020617;
+  padding:20px;
+  border-radius:12px;
+  margin-bottom:10px;
+}
+.inputDisplay{
+  font-size:28px;
+  min-height:40px;
+}
+.resultDisplay{
+  font-size:22px;
+  color:#22c55e;
+  margin-top:10px;
+}
+.grid{
+  display:grid;
+  grid-template-columns:repeat(4,1fr);
+  gap:10px;
+}
+button{
+  padding:18px;
+  font-size:20px;
   border:none;
-  font-size:16px;
-}
-input,select{
+  border-radius:10px;
   background:#1e293b;
   color:white;
 }
-button{
-  background:white;
-  color:black;
-  font-weight:bold;
-}
-.result{
-  margin-top:20px;
-  padding:15px;
-  background:#1e293b;
-  border-radius:10px;
-  line-height:1.6;
-}
+.op{ background:#38bdf8; color:black; }
+.equal{ background:#22c55e; color:black; grid-column: span 2; }
+.clear{ background:#ef4444; }
 </style>
 </head>
 
@@ -50,115 +70,253 @@ button{
 
 <div class="container">
 
-<h2>🔨 Framing Calculator Pro</h2>
+<h2 style="text-align:center;">🔨 Framing PRO</h2>
 
-<!-- 英制计算 -->
-<input id="ft1" placeholder="Feet (ex: 5)">
-<input id="in1" placeholder="Inches (ex: 11 3/4)">
+<div class="mode">
+  <button id="calcBtn" class="active" onclick="setMode('calc')">CALC</button>
+  <button id="pitchBtn" onclick="setMode('pitch')">PITCH</button>
+</div>
 
-<select id="op">
-  <option value="add">+</option>
-  <option value="subtract">-</option>
-  <option value="multiply">×</option>
-  <option value="divide">÷</option>
-</select>
+<div class="display">
+  <div id="input" class="inputDisplay"></div>
+  <div id="result" class="resultDisplay"></div>
+</div>
 
-<input id="ft2" placeholder="Feet">
-<input id="in2" placeholder="Inches">
+<div class="grid">
 
-<button onclick="calculate()">Calculate</button>
+<button onclick="press('7')">7</button>
+<button onclick="press('8')">8</button>
+<button onclick="press('9')">9</button>
+<button class="op" onclick="press('+')">+</button>
 
-<!-- Pitch 转换 -->
-<h3>Roof Pitch → Angle</h3>
-<input id="pitch" placeholder="Pitch (ex: 6 for 6/12)">
-<button onclick="pitchToAngle()">Convert Pitch</button>
+<button onclick="press('4')">4</button>
+<button onclick="press('5')">5</button>
+<button onclick="press('6')">6</button>
+<button class="op" onclick="press('-')">-</button>
 
-<div class="result" id="output">结果显示在这里</div>
+<button onclick="press('1')">1</button>
+<button onclick="press('2')">2</button>
+<button onclick="press('3')">3</button>
+<button class="op" onclick="press('*')">×</button>
+
+<button onclick="press('0')">0</button>
+<button onclick="pressFT()">FT</button>
+<button onclick="pressSpace()">SPACE</button>
+<button class="op" onclick="press('÷')">÷</button>
+
+<button onclick="press('/')">/</button>
+<button onclick="backspace()">⌫</button>
+<button class="clear" onclick="clearAll()">C</button>
+<button class="op" onclick="press('-')">±</button>
+
+<button onclick="quickFrac('1/2')">1/2</button>
+<button onclick="quickFrac('1/4')">1/4</button>
+<button onclick="quickFrac('3/4')">3/4</button>
+<button onclick="quickFrac('1/8')">1/8</button>
+
+<button class="equal" onclick="calculate()">=</button>
+
+</div>
 
 </div>
 
 <script>
 
-// ========= 分数解析 =========
-function parseFraction(frac){
-    let parts = frac.split("/");
-    return parseFloat(parts[0]) / parseFloat(parts[1]);
+let inputStr = "";
+let mode = "calc";
+
+// ===== 模式 =====
+function setMode(m){
+  mode = m;
+  inputStr = "";
+  document.getElementById("result").innerHTML="";
+  updateDisplay();
+
+  document.getElementById("calcBtn").classList.toggle("active", m==="calc");
+  document.getElementById("pitchBtn").classList.toggle("active", m==="pitch");
 }
 
-// ========= inches解析（支持 61 3/4） =========
-function parseInches(val){
-    if(!val) return 0;
+// ===== 输入 =====
+function press(val){
+  inputStr += val;
+  updateDisplay();
+}
 
-    val = val.trim();
+function pressFT(){
+  inputStr += "' ";
+  updateDisplay();
+}
 
-    if(val.includes(" ")){
-        let parts = val.split(" ");
-        return parseFloat(parts[0]) + parseFraction(parts[1]);
+function pressSpace(){
+  inputStr += " ";
+  updateDisplay();
+}
+
+function quickFrac(f){
+  inputStr += " " + f;
+  updateDisplay();
+}
+
+function backspace(){
+  inputStr = inputStr.slice(0,-1);
+  updateDisplay();
+}
+
+function clearAll(){
+  inputStr="";
+  document.getElementById("result").innerHTML="";
+  updateDisplay();
+}
+
+function updateDisplay(){
+  document.getElementById("input").innerText = inputStr;
+}
+
+// ===== 工具 =====
+function gcd(a,b){ return b ? gcd(b,a%b) : a; }
+
+function toFraction(x){
+  let denom=16;
+  let num=Math.round(x*denom);
+  let g=gcd(num,denom);
+  num/=g; denom/=g;
+  return num?`${num}/${denom}`:"";
+}
+
+// ===== 解析长度 =====
+function parseLength(str){
+
+  str = str.trim();
+  if(!str) return 0;
+
+  str = str.replace(/"/g,"");
+
+  let ft = 0;
+  let inch = 0;
+
+  let ftMatch = str.match(/(\d+)\s*'/);
+  if(ftMatch){
+    ft = parseFloat(ftMatch[1]);
+    str = str.replace(ftMatch[0], "").trim();
+  }
+
+  let parts = str.split(/\s+/);
+
+  parts.forEach(p=>{
+    if(!p) return;
+
+    if(p.includes("/")){
+      let [a,b] = p.split("/");
+      inch += (parseFloat(a)||0)/(parseFloat(b)||1);
+    }else{
+      inch += parseFloat(p)||0;
     }
+  });
 
-    if(val.includes("/")){
-        return parseFraction(val);
+  return ft*12 + inch;
+}
+
+// ===== 关键：不会拆坏分数 =====
+function tokenize(exp){
+  return exp.match(/(\d+'\s*\d*\s*\d*\/?\d*|\d+\s*\d*\/\d+|\d+)|[+\-*/]/g) || [];
+}
+
+// ===== 计算优先级 =====
+function compute(values, ops){
+
+  for(let i=0;i<ops.length;i++){
+    if(ops[i]==="*" || ops[i]==="/"){
+      let res = ops[i]==="*"
+        ? values[i]*values[i+1]
+        : values[i]/values[i+1];
+
+      values.splice(i,2,res);
+      ops.splice(i,1);
+      i--;
     }
+  }
 
-    return parseFloat(val);
+  let result = values[0];
+
+  for(let i=0;i<ops.length;i++){
+    if(ops[i]==="+") result+=values[i+1];
+    if(ops[i]==="-") result-=values[i+1];
+  }
+
+  return result;
 }
 
-// ========= 转总英寸 =========
-function toInches(ft, inch){
-    return (parseFloat(ft)||0)*12 + parseInches(inch);
+// ===== 输出 =====
+function format(total){
+
+  let ft = Math.floor(total/12);
+  let inch = total % 12;
+
+  let whole = Math.floor(inch);
+  let frac = inch - whole;
+
+  let fracStr = toFraction(frac);
+
+  return {
+    ft:`${ft}' ${whole}${fracStr?" "+fracStr:""}"`,
+    inch:`${Math.floor(total)}${fracStr?" "+fracStr:""}"`
+  };
 }
 
-// ========= 转 ft + in =========
-function toFeetInch(total){
-    let ft = Math.floor(total / 12);
-    let inch = total % 12;
-    return ft + " ft " + inch.toFixed(3) + " in";
-}
-
-// ========= 主计算 =========
+// ===== 主计算 =====
 function calculate(){
-    let ft1 = document.getElementById("ft1").value;
-    let in1 = document.getElementById("in1").value;
-    let ft2 = document.getElementById("ft2").value;
-    let in2 = document.getElementById("in2").value;
-    let op = document.getElementById("op").value;
 
-    let a = toInches(ft1, in1);
-    let b = toInches(ft2, in2);
+  if(mode==="pitch"){
 
-    let r = 0;
-
-    if(op==="add") r = a + b;
-    if(op==="subtract") r = a - b;
-    if(op==="multiply") r = a * b;
-    if(op==="divide") r = a / b;
-
-    document.getElementById("output").innerHTML =
-        "<b>Length Result:</b><br>" +
-        toFeetInch(r) + "<br><br>" +
-        "<b>Decimal Feet:</b> " + (r/12).toFixed(4) + " ft<br>" +
-        "<b>Total Inches:</b> " + r.toFixed(3) + " in";
-}
-
-// ========= Pitch → Angle =========
-function pitchToAngle(){
-    let p = parseFloat(document.getElementById("pitch").value);
+    let p = parseFloat(inputStr);
 
     if(!p){
-        document.getElementById("output").innerHTML = "请输入 pitch，例如 6（代表6/12）";
-        return;
+      document.getElementById("result").innerText="Enter pitch";
+      return;
     }
 
-    let angle = Math.atan(p / 12) * 180 / Math.PI;
+    let angle = Math.atan(p/12) * 180/Math.PI;
     let plumb = angle;
     let seat = 90 - angle;
 
-    document.getElementById("output").innerHTML =
-        "<b>Roof Result:</b><br>" +
-        "Pitch: " + p + "/12<br>" +
-        "Angle: " + angle.toFixed(2) + "°<br>" +
-        "Plumb Cut: " + plumb.toFixed(2) + "°<br>" +
-        "Seat Cut: " + seat.toFixed(2) + "°";
+    document.getElementById("result").innerHTML=
+    `Pitch: ${p}/12<br>
+     Angle: ${angle.toFixed(3)}°<br>
+     Plumb Cut: ${plumb.toFixed(3)}°<br>
+     Seat Cut: ${seat.toFixed(3)}°`;
+
+    return;
+  }
+
+  try{
+
+    let exp = inputStr
+      .replace(/×/g,"*")
+      .replace(/÷/g,"/");
+
+    let tokens = tokenize(exp);
+
+    let values = [];
+    let ops = [];
+
+    tokens.forEach(t=>{
+      if(/^[+\-*/]$/.test(t)){
+        ops.push(t);
+      }else{
+        values.push(parseLength(t));
+      }
+    });
+
+    let result = compute(values, ops);
+
+    let f = format(result);
+
+    document.getElementById("result").innerHTML =
+      `${f.ft}<br>${f.inch}"`;
+
+  }catch{
+    document.getElementById("result").innerText="Error";
+  }
 }
 
 </script>
